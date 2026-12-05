@@ -1,57 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
   <!--
-    Local manifest for the TWRP 8.1 (omni) minimal manifest.
+    Extra projects needed on top of the TWRP 8.1 (omni) minimal manifest.
 
-    It is the official TWRP "twrp-extras.xml" for this branch, with the two
-    recovery-related projects swapped for OrangeFox's versions:
-      * build/make       -> OrangeFox fox_8.1  (adds OF_*/FOX_* handling + zip)
-      * bootable/recovery-> OrangeFox fox_9.0  (the R10 recovery itself)
-    plus vendor/recovery (theme, installer zip, addons) from the legacy branch.
+    Deliberately NO <remove-project> entries here: replacing a project through
+    repo's remove/add dance is fragile across repo versions, so the OrangeFox
+    build system (build/make), the OrangeFox recovery source and vendor/recovery
+    are swapped in by scripts/sync-sources.sh right after `repo sync`.
   -->
-  <remote name="fox" fetch="https://gitlab.com/OrangeFox/" revision="R10.0" />
-  <remote name="TeamWin" fetch="https://github.com/TeamWin" review="https://gerrit.twrp.me" />
-  <remote name="LineageOS" fetch="https://github.com/LineageOS" review="https://review.lineageos.org" />
+  <remote name="TeamWin" fetch="https://github.com/TeamWin" />
+  <remote name="omnirom" fetch="https://github.com/omnirom" />
+  <remote name="LineageOS" fetch="https://github.com/LineageOS" />
 
-  <!-- ===== OrangeFox build system ===== -->
-  <remove-project name="android_build" />
-  <project path="build/make" name="build/make" remote="fox" revision="fox_8.1" groups="pdk">
-    <copyfile src="core/root.mk" dest="Makefile" />
-    <linkfile src="CleanSpec.mk" dest="build/CleanSpec.mk" />
-    <linkfile src="buildspec.mk.default" dest="build/buildspec.mk.default" />
-    <linkfile src="core" dest="build/core" />
-    <linkfile src="envsetup.sh" dest="build/envsetup.sh" />
-    <linkfile src="target" dest="build/target" />
-    <linkfile src="tools" dest="build/tools" />
-  </project>
-
-  <!-- ===== OrangeFox recovery + vendor tree ===== -->
-  <remove-project name="platform/bootable/recovery" />
-  <project path="bootable/recovery" name="bootable/recovery" remote="fox" revision="fox_9.0" />
-  <project path="vendor/recovery" name="vendor/recovery" remote="fox" revision="legacy" />
-
-  <!-- ===== from twrp-extras.xml (TWRP 8.1 build requirements) ===== -->
-  <project path="external/busybox" name="android_external_busybox" remote="omnirom" revision="android-8.1" />
+  <!-- TWRP's vendor/omni contains config/common.mk + gsm.mk used by omni_eva.mk -->
   <project path="vendor/omni" name="android_vendor_omni" remote="TeamWin" revision="android-8.1" />
 
-  <remove-project name="platform/external/boringssl" />
-  <project path="external/boringssl" name="android_external_boringssl" remote="TeamWin" revision="android-8.1" />
-
+  <!-- recovery userland bits that TWRP builds expect -->
+  <project path="external/busybox" name="android_external_busybox" remote="omnirom" revision="android-8.1" />
   <project path="external/magisk-prebuilt" name="external_magisk-prebuilt" remote="TeamWin" revision="android-8.1" />
-  <project path="external/python3" name="android_external_python3" remote="TeamWin" revision="android-9.0" />
-
-  <remove-project name="android_system_update_engine" />
-  <project path="system/update_engine" name="android_system_update_engine" remote="TeamWin" revision="android-8.1" />
-
-  <project path="external/nist-sip" name="platform/external/nist-sip" groups="pdk" clone-depth="1" />
-  <project path="external/tagsoup" name="platform/external/tagsoup" groups="pdk" clone-depth="1" />
-  <project path="frameworks/base" name="android_frameworks_base_old" remote="omnirom" revision="android-8.1" clone-depth="1" />
-  <project path="frameworks/data-binding" name="platform/frameworks/data-binding" groups="pdk-cw-fs,pdk-fs" clone-depth="1" />
-  <project path="frameworks/opt/net/voip" name="platform/frameworks/opt/net/voip" groups="pdk-cw-fs,pdk-fs" clone-depth="1" />
-  <project path="frameworks/opt/telephony" name="android_frameworks_opt_telephony" remote="omnirom" revision="android-8.1" clone-depth="1" />
-  <project path="frameworks/support" name="platform/frameworks/support" groups="pdk-cw-fs,pdk-fs" clone-depth="1" />
-
-  <project name="android_external_bash" path="external/bash" remote="LineageOS" revision="lineage-15.1" />
-  <project name="android_external_nano" path="external/nano" remote="LineageOS" revision="lineage-15.1" />
-  <project name="android_external_libncurses" path="external/libncurses" remote="LineageOS" revision="lineage-15.1" />
+  <project path="external/bash" name="android_external_bash" remote="LineageOS" revision="lineage-15.1" />
+  <project path="external/nano" name="android_external_nano" remote="LineageOS" revision="lineage-15.1" />
+  <project path="external/libncurses" name="android_external_libncurses" remote="LineageOS" revision="lineage-15.1" />
 </manifest>
