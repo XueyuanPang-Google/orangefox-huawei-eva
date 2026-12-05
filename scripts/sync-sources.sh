@@ -38,6 +38,20 @@ echo "::group::repo sync (this is the long part)"
 repo sync -c -j"$(nproc)" --force-sync --no-clone-bundle --no-tags --retry-fetches=3
 echo "::endgroup::"
 
+echo "::group::OrangeFox recovery submodules"
+# gui/theme is a git submodule with an SSH url; point it at https and fetch it,
+# otherwise the build dies with "Could not find ui.xml for TW_THEME".
+cd bootable/recovery
+git config submodule.gui/theme.url https://gitlab.com/OrangeFox/misc/theme.git
+git submodule update --init --recursive --depth=1 || {
+  echo "WARN: submodule update failed, trying full clone"
+  rm -rf gui/theme
+  git clone --depth=1 https://gitlab.com/OrangeFox/misc/theme.git gui/theme
+}
+ls gui/theme
+cd "$TREE"
+echo "::endgroup::"
+
 echo "::group::device tree"
 git clone --depth=1 -b android-6.0 \
   https://github.com/TeamWin/android_device_huawei_eva device/huawei/eva
