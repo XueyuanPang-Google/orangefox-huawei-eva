@@ -1,17 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
   <!--
-    Local manifest that turns the TWRP 8.1 (omni) minimal manifest into an
-    OrangeFox R10.0 / fox_8.1 build system.
-    Mirrors OrangeFox/Manifest fox.xml for fox_8.1, minus the projects whose
-    OrangeFox gitlab paths no longer exist (dlmalloc) and minus projects that
-    the TWRP manifest already provides.
+    Local manifest for the TWRP 8.1 (omni) minimal manifest.
+
+    It is the official TWRP "twrp-extras.xml" for this branch, with the two
+    recovery-related projects swapped for OrangeFox's versions:
+      * build/make       -> OrangeFox fox_8.1  (adds OF_*/FOX_* handling + zip)
+      * bootable/recovery-> OrangeFox fox_9.0  (the R10 recovery itself)
+    plus vendor/recovery (theme, installer zip, addons) from the legacy branch.
   -->
   <remote name="fox" fetch="https://gitlab.com/OrangeFox/" revision="R10.0" />
+  <remote name="TeamWin" fetch="https://github.com/TeamWin" review="https://gerrit.twrp.me" />
+  <remote name="LineageOS" fetch="https://github.com/LineageOS" review="https://review.lineageos.org" />
 
-  <!-- OrangeFox's fork of the 8.1 build system (adds OF_*/FOX_* handling + zip) -->
-  <remove-project name="platform/build" />
-  <project path="build/make" name="build/make" remote="fox" revision="fox_8.1">
+  <!-- ===== OrangeFox build system ===== -->
+  <remove-project name="android_build" />
+  <project path="build/make" name="build/make" remote="fox" revision="fox_8.1" groups="pdk">
     <copyfile src="core/root.mk" dest="Makefile" />
     <linkfile src="CleanSpec.mk" dest="build/CleanSpec.mk" />
     <linkfile src="buildspec.mk.default" dest="build/buildspec.mk.default" />
@@ -21,11 +25,33 @@
     <linkfile src="tools" dest="build/tools" />
   </project>
 
-  <!-- OrangeFox recovery itself replaces TWRP's bootable/recovery -->
+  <!-- ===== OrangeFox recovery + vendor tree ===== -->
   <remove-project name="platform/bootable/recovery" />
   <project path="bootable/recovery" name="bootable/recovery" remote="fox" revision="fox_9.0" />
-
-  <!-- OrangeFox vendor tree (theme, installer zip, addons).
-       R10.x era lives on the "legacy" branch (there is no "master"). -->
   <project path="vendor/recovery" name="vendor/recovery" remote="fox" revision="legacy" />
+
+  <!-- ===== from twrp-extras.xml (TWRP 8.1 build requirements) ===== -->
+  <project path="external/busybox" name="android_external_busybox" remote="omnirom" revision="android-8.1" />
+  <project path="vendor/omni" name="android_vendor_omni" remote="TeamWin" revision="android-8.1" />
+
+  <remove-project name="platform/external/boringssl" />
+  <project path="external/boringssl" name="android_external_boringssl" remote="TeamWin" revision="android-8.1" />
+
+  <project path="external/magisk-prebuilt" name="external_magisk-prebuilt" remote="TeamWin" revision="android-8.1" />
+  <project path="external/python3" name="android_external_python3" remote="TeamWin" revision="android-9.0" />
+
+  <remove-project name="android_system_update_engine" />
+  <project path="system/update_engine" name="android_system_update_engine" remote="TeamWin" revision="android-8.1" />
+
+  <project path="external/nist-sip" name="platform/external/nist-sip" groups="pdk" clone-depth="1" />
+  <project path="external/tagsoup" name="platform/external/tagsoup" groups="pdk" clone-depth="1" />
+  <project path="frameworks/base" name="android_frameworks_base_old" remote="omnirom" revision="android-8.1" clone-depth="1" />
+  <project path="frameworks/data-binding" name="platform/frameworks/data-binding" groups="pdk-cw-fs,pdk-fs" clone-depth="1" />
+  <project path="frameworks/opt/net/voip" name="platform/frameworks/opt/net/voip" groups="pdk-cw-fs,pdk-fs" clone-depth="1" />
+  <project path="frameworks/opt/telephony" name="android_frameworks_opt_telephony" remote="omnirom" revision="android-8.1" clone-depth="1" />
+  <project path="frameworks/support" name="platform/frameworks/support" groups="pdk-cw-fs,pdk-fs" clone-depth="1" />
+
+  <project name="android_external_bash" path="external/bash" remote="LineageOS" revision="lineage-15.1" />
+  <project name="android_external_nano" path="external/nano" remote="LineageOS" revision="lineage-15.1" />
+  <project name="android_external_libncurses" path="external/libncurses" remote="LineageOS" revision="lineage-15.1" />
 </manifest>
