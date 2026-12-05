@@ -1,24 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
   <!--
-    Extra projects needed on top of the TWRP 8.1 (omni) minimal manifest.
-
-    Deliberately NO <remove-project> entries here: replacing a project through
-    repo's remove/add dance is fragile across repo versions, so the OrangeFox
-    build system (build/make), the OrangeFox recovery source and vendor/recovery
-    are swapped in by scripts/sync-sources.sh right after `repo sync`.
+    The TWRP 8.1 (omni) minimal manifest already pulls in twrp-extras.xml
+    (via remove-minimal.xml), so vendor/omni, busybox, magisk-prebuilt and the
+    recovery shell tools are all present. All that is left to do is swap the two
+    recovery-related projects for OrangeFox's forks.
   -->
-  <remote name="TeamWin" fetch="https://github.com/TeamWin" />
-  <remote name="omnirom" fetch="https://github.com/omnirom" />
-  <remote name="LineageOS" fetch="https://github.com/LineageOS" />
+  <remote name="fox" fetch="https://gitlab.com/OrangeFox/" revision="R10.0" />
 
-  <!-- TWRP's vendor/omni contains config/common.mk + gsm.mk used by omni_eva.mk -->
-  <project path="vendor/omni" name="android_vendor_omni" remote="TeamWin" revision="android-8.1" />
+  <!-- OrangeFox build system (fork of the android-8.1 build/make: OF_*/FOX_* + zip) -->
+  <remove-project name="android_build" />
+  <project path="build/make" name="build/make" remote="fox" revision="fox_8.1" groups="pdk">
+    <copyfile src="core/root.mk" dest="Makefile" />
+    <linkfile src="CleanSpec.mk" dest="build/CleanSpec.mk" />
+    <linkfile src="buildspec.mk.default" dest="build/buildspec.mk.default" />
+    <linkfile src="core" dest="build/core" />
+    <linkfile src="envsetup.sh" dest="build/envsetup.sh" />
+    <linkfile src="target" dest="build/target" />
+    <linkfile src="tools" dest="build/tools" />
+  </project>
 
-  <!-- recovery userland bits that TWRP builds expect -->
-  <project path="external/busybox" name="android_external_busybox" remote="omnirom" revision="android-8.1" />
-  <project path="external/magisk-prebuilt" name="external_magisk-prebuilt" remote="TeamWin" revision="android-8.1" />
-  <project path="external/bash" name="android_external_bash" remote="LineageOS" revision="lineage-15.1" />
-  <project path="external/nano" name="android_external_nano" remote="LineageOS" revision="lineage-15.1" />
-  <project path="external/libncurses" name="android_external_libncurses" remote="LineageOS" revision="lineage-15.1" />
+  <!-- OrangeFox R10 recovery (TWRP 9.0 line) replaces TWRP's bootable/recovery -->
+  <remove-project name="android_bootable_recovery" />
+  <project path="bootable/recovery" name="bootable/recovery" remote="fox" revision="fox_9.0" />
+
+  <!-- OrangeFox theme / installer zip / addons (R10 era lives on "legacy") -->
+  <project path="vendor/recovery" name="vendor/recovery" remote="fox" revision="legacy" />
 </manifest>
