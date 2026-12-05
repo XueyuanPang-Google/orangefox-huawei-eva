@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <!--
+    Local manifest that turns the TWRP 8.1 (omni) minimal manifest into an
+    OrangeFox R10.0 / fox_8.1 build system.
+    Mirrors OrangeFox/Manifest fox.xml for fox_8.1, minus the projects whose
+    OrangeFox gitlab paths no longer exist (dlmalloc) and minus projects that
+    the TWRP manifest already provides.
+  -->
+  <remote name="fox" fetch="https://gitlab.com/OrangeFox/" revision="R10.0" />
+
+  <!-- OrangeFox's fork of the 8.1 build system (adds OF_*/FOX_* handling + zip) -->
+  <remove-project name="platform/build" />
+  <project path="build/make" name="build/make" remote="fox" revision="fox_8.1">
+    <copyfile src="core/root.mk" dest="Makefile" />
+    <linkfile src="CleanSpec.mk" dest="build/CleanSpec.mk" />
+    <linkfile src="buildspec.mk.default" dest="build/buildspec.mk.default" />
+    <linkfile src="core" dest="build/core" />
+    <linkfile src="envsetup.sh" dest="build/envsetup.sh" />
+    <linkfile src="target" dest="build/target" />
+    <linkfile src="tools" dest="build/tools" />
+  </project>
+
+  <!-- OrangeFox recovery itself replaces TWRP's bootable/recovery -->
+  <remove-project name="platform/bootable/recovery" />
+  <project path="bootable/recovery" name="bootable/recovery" remote="fox" revision="fox_9.0" />
+
+  <!-- OrangeFox vendor tree (theme, installer zip, addons).
+       R10.x era lives on the "legacy" branch (there is no "master"). -->
+  <project path="vendor/recovery" name="vendor/recovery" remote="fox" revision="legacy" />
+</manifest>
