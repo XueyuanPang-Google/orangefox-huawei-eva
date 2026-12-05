@@ -9,17 +9,21 @@ LUNCH_TARGET="${LUNCH_TARGET:-omni_eva-eng}"
 
 cd "$TREE"
 
-# android-8.1 still calls `python` and expects python2. If apt could not give us
-# a python2, fall back to the prebuilt interpreter that ships with the tree.
-if ! command -v python2 >/dev/null 2>&1; then
+# android-8.1 still calls plain `python` and expects python2. Ubuntu 22.04 points
+# `python` at python3, so always shim `python` -> python2 (apt python2, else the
+# prebuilt interpreter that ships inside the AOSP tree).
+PY2="$(command -v python2 || true)"
+if [ -z "$PY2" ]; then
   PY_DIR="$TREE/prebuilts/python/linux-x86/2.7.5/bin"
-  if [ -x "$PY_DIR/python2.7" ]; then
-    mkdir -p "$GITHUB_WORKSPACE/bin"
-    ln -sf "$PY_DIR/python2.7" "$GITHUB_WORKSPACE/bin/python"
-    ln -sf "$PY_DIR/python2.7" "$GITHUB_WORKSPACE/bin/python2"
-    export PATH="$GITHUB_WORKSPACE/bin:$PATH"
-    echo "using prebuilt python2.7 from the AOSP tree"
-  fi
+  [ -x "$PY_DIR/python2.7" ] && PY2="$PY_DIR/python2.7"
+fi
+if [ -n "$PY2" ]; then
+  mkdir -p "$GITHUB_WORKSPACE/bin"
+  ln -sf "$PY2" "$GITHUB_WORKSPACE/bin/python"
+  export PATH="$GITHUB_WORKSPACE/bin:$PATH"
+  echo "python -> $PY2"
+else
+  echo "WARN: no python2 available; the 8.1 build system may fail"
 fi
 
 export ALLOW_MISSING_DEPENDENCIES=true
