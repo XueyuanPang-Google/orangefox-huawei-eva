@@ -38,22 +38,6 @@ echo "::group::repo sync (this is the long part)"
 repo sync -c -j"$(nproc)" --force-sync --no-clone-bundle --no-tags --retry-fetches=3
 echo "::endgroup::"
 
-echo "::group::swap in OrangeFox build system + recovery source"
-# build/make: OrangeFox fork of the android-8.1 build system (OF_*/FOX_* + zip)
-rm -rf build/make
-git clone --depth=1 -b fox_8.1 https://gitlab.com/OrangeFox/build/make build/make
-# repo's copyfile "Makefile" must be regenerated from the new core/root.mk
-cp build/make/core/root.mk Makefile
-
-# bootable/recovery: OrangeFox R10 recovery (TWRP 9.0-based, built on 8.1)
-rm -rf bootable/recovery
-git clone --depth=1 -b fox_9.0 https://gitlab.com/OrangeFox/bootable/Recovery bootable/recovery
-
-# vendor/recovery: OrangeFox theme / installer / addons (R10 era = "legacy")
-rm -rf vendor/recovery
-git clone --depth=1 -b legacy https://gitlab.com/OrangeFox/vendor/recovery vendor/recovery
-echo "::endgroup::"
-
 echo "::group::device tree"
 git clone --depth=1 -b android-6.0 \
   https://github.com/TeamWin/android_device_huawei_eva device/huawei/eva
