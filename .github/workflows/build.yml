@@ -1,0 +1,76 @@
+name: Build OrangeFox (Huawei P9 / eva)
+
+on:
+  workflow_dispatch:
+    inputs:
+      fox_branch:
+        description: "OrangeFox build-manifest branch (must match the Android version of the device tree)"
+        required: true
+        default: "fox_8.1"
+      lunch_target:
+        description: "lunch combo"
+        required: true
+        default: "omni_eva-eng"
+
+concurrency:
+  group: eva-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+
+    steps:
+      # Must run before checkout: it turns $GITHUB_WORKSPACE into a ~60 GB volume.
+      - name: Maximize build space
+        uses: easimon/maximize-build-space@master
+        with:
+          root-reserve-mb: 8192
+          temp-reserve-mb: 1000
+          swap-size-mb: 8192
+          remove-dotnet: "true"
+          remove-android: "true"
+          remove-haskell: "true"
+          remove-codeql: "true"
+          remove-docker-images: "true"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Disk space
+        run: df -h
+
+      - name: Install build dependencies
+        run: bash scripts/setup-env.sh
+
+      - name: Sync OrangeFox sources + device tree
+        run: bash scripts/sync-sources.sh
+        env:
+          FOX_BRANCH: ${{ inputs.fox_branch }}
+
+      - name: Build recovery image
+        run: bash scripts/build.sh
+        env:
+          LUNCH_TARGET: ${{ inputs.lunch_target }}
+
+      - name: Collect results
+        if: always()
+        run: |
+          set -x
+          OUT=fox/out/target/product/eva
+          ls -all "$OUT" || true
+          mkdir -p dist
+          cp -v "$OUT"/*.img "$OUT"/*.zip dist/ 2>/dev/null || true
+          cp -v fox/out/verbose.log.gz dist/ 2>/dev/null || true
+          cp -v build.log dist/ 2>/dev/null || true
+          ls -all dist || true
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrangeFox-eva
+          path: dist/*
+          if-no-files-found: warn
+          retention-days: 30
