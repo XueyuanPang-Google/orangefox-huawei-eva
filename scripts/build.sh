@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the recovery image. Everything is logged to build.log so a failed run
 # still has usable evidence in the artifact.
-set -euo pipefail
+set -eo pipefail
 
 TREE="${GITHUB_WORKSPACE}/fox"
 LOG="${GITHUB_WORKSPACE}/build.log"
@@ -38,6 +38,7 @@ java -version 2>&1 | head -n2 || true
 set -o pipefail
 {
   echo "### envsetup"
+  set +u
   . build/envsetup.sh
 
   echo "### lunch $LUNCH_TARGET"
