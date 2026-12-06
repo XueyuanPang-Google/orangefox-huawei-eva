@@ -52,6 +52,7 @@ jobs:
       - name: Build recovery image
         run: bash scripts/build.sh
         env:
+          FOX_BRANCH: ${{ inputs.fox_branch }}
           LUNCH_TARGET: ${{ inputs.lunch_target }}
 
       - name: Collect results
