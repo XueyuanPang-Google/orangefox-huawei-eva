@@ -29,12 +29,11 @@ case "$FOX_BRANCH" in
     fi
     ;;
   *)
-    # android-12.1 builds with python3 and its own prebuilt JDK
-    echo "branch $FOX_BRANCH: using python3 + prebuilt jdk"
+    # android-12.1 builds with python3 and its own prebuilt JDKs (11 + 8).
+    # Keeping Temurin 8 first on PATH breaks the Java 11 parts, so drop it.
+    echo "branch $FOX_BRANCH: using python3 + the tree's prebuilt JDKs"
     unset JAVA_HOME
-    if [ -d "$TREE/prebuilts/jdk/jdk11/bin" ]; then
-      export PATH="$TREE/prebuilts/jdk/jdk11/bin:$PATH"
-    fi
+    export PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '^/opt/jdk8/bin$' | paste -sd: -)"
     ;;
 esac
 
@@ -52,10 +51,29 @@ set -o pipefail
 {
   echo "### envsetup"
   set +u
+  set +e
   . build/envsetup.sh
+  rc=$?
+  echo "[envsetup rc=$rc]"
+  # OrangeFox patches envsetup.sh so that its last statement is a bare test that
+  # evaluates false on most trees, which makes `source` return 1. That is
+  # harmless, so only warn instead of dying under `set -e`.
+  if [ "$rc" -ne 0 ]; then
+    echo "WARN: envsetup.sh returned $rc (expected on OrangeFox-patched trees), continuing"
+  fi
+  set -e
 
   echo "### lunch $LUNCH_TARGET"
+  set +e
   lunch "$LUNCH_TARGET"
+  rc=$?
+  set -e
+  echo "[lunch rc=$rc]"
+  if [ "$rc" -ne 0 ]; then
+    echo "ERROR: lunch failed, available products:"
+    ls -d device/*/*/AndroidProducts.mk 2>/dev/null | head -20
+    exit 1
+  fi
 
   echo "### mka adbd recoveryimage"
   mka adbd recoveryimage
