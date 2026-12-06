@@ -1,0 +1,29 @@
+name: Preflight
+
+on:
+  push:
+    paths:
+      - "scripts/**"
+      - "patches/**"
+      - "manifests/**"
+      - ".github/workflows/**"
+  pull_request:
+    paths:
+      - "scripts/**"
+      - "patches/**"
+      - "manifests/**"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install python deps
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Preflight checks
+        run: bash scripts/validate.sh
