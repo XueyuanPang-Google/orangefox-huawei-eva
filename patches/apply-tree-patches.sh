@@ -82,5 +82,30 @@ fi
 
 echo "patched: generated twrp_eva.mk + AndroidProducts.mk for $FOX_BRANCH"
 
+# android-12's recovery ramdisk recipe rsyncs $(TARGET_ROOT_OUT) over
+# $(TARGET_RECOVERY_ROOT_OUT). On this tree the baseline ramdisk already carries a
+# non-empty recovery/root/vendor directory while root/vendor is a symlink, so
+# rsync dies with:
+#   could not make way for new symlink: root/vendor
+#   cannot delete non-empty directory: root/vendor
+# Drop the stale directory right before the rsync so the symlink can be created.
+MK="$TREE/build/make/core/Makefile"
+if [ -f "$MK" ] && ! grep -q 'rm -rf $(TARGET_RECOVERY_ROOT_OUT)/vendor' "$MK"; then
+  python3 - "$MK" <<'PY'
+import sys
+p = sys.argv[1]
+lines = open(p).read().split('\n')
+out = []
+patched = 0
+for l in lines:
+    if l.lstrip().startswith('rsync -a --exclude=sdcard') and '$(TARGET_ROOT_OUT)' in l:
+        out.append('\trm -rf $(TARGET_RECOVERY_ROOT_OUT)/vendor')
+        patched += 1
+    out.append(l)
+open(p, 'w').write('\n'.join(out))
+print(f'patched: inserted vendor cleanup before {patched} rsync line(s)')
+PY
+fi
+
 echo "----- BoardConfig (key lines) -----"
 grep -nE 'PREBUILT_KERNEL|RECOVERY_FSTAB|KERNEL_BASE|PAGESIZE|RECOVERYIMAGE_PARTITION_SIZE|RECOVERY_VARIANT|BOARD_KERNEL_CMDLINE' "$DT/BoardConfig.mk" || true
