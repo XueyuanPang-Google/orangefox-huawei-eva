@@ -61,6 +61,15 @@ EOF
 # add_lunch_combo is obsolete from android-10 on; drop the old vendorsetup line
 sed -i '/add_lunch_combo/d' "$DT/vendorsetup.sh" || true
 
+# The 2016 BoardConfig wraps BOARD_KERNEL_CMDLINE in literal single quotes
+# ('mmcparts=...p1(vrl)...'). In the 12.1 build that value is embedded inside a
+# single-quoted shell argument, so those quotes break the recipe with
+# "syntax error near unexpected token `('" (the (vrl) groups become subshells).
+if grep -q "^BOARD_KERNEL_CMDLINE := '" "$DT/BoardConfig.mk"; then
+  sed -i "s/^BOARD_KERNEL_CMDLINE := '\(.*\)'/BOARD_KERNEL_CMDLINE := \1/" "$DT/BoardConfig.mk"
+  echo "patched: removed literal quotes from BOARD_KERNEL_CMDLINE"
+fi
+
 # The 2016 tree's system.prop carries build identity props (ro.build.host,
 # ro.build.version.release=6.0, ro.build.flavor=EVA-user, ...). They are appended
 # to the generated system/build.prop and make post_process_props abort with
