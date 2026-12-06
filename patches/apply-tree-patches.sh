@@ -1,41 +1,66 @@
 #!/usr/bin/env bash
-# Adapt the 2016 Android-6.0 TWRP device tree so it can be built by the
-# OrangeFox R10 / fox_8.1 (android-8.1) build system.
+# Adapt the 2016 Android-6.0 TWRP device tree for the selected OrangeFox branch.
 set -euo pipefail
 
+FOX_BRANCH="${FOX_BRANCH:-fox_8.1}"
 TREE="${GITHUB_WORKSPACE}/fox"
 DT="$TREE/device/huawei/eva"
 
 [ -d "$DT" ] || { echo "device tree missing: $DT"; exit 1; }
 
-# 1) RECOVERY_VARIANT := twrp makes omni/lineage build systems look for
-#    bootable/recovery-twrp. Our bootable/recovery *is* OrangeFox, so drop it.
+# 1) Standalone recovery builds must not use RECOVERY_VARIANT (there is no
+#    bootable/recovery-twrp in the tree).
 if grep -q '^RECOVERY_VARIANT' "$DT/BoardConfig.mk"; then
   sed -i 's/^RECOVERY_VARIANT/# RECOVERY_VARIANT/' "$DT/BoardConfig.mk"
-  echo "patched: RECOVERY_VARIANT commented out in BoardConfig.mk"
+  echo "patched: RECOVERY_VARIANT commented out"
 fi
 
-# 2) The 6.0 tree inherits vendor/omni/config/gsm.mk (telephony). Only strip it
-#    if the synced vendor/omni really does not provide it.
-if [ ! -f "$TREE/vendor/omni/config/gsm.mk" ]; then
-  sed -i '/vendor\/omni\/config\/gsm.mk/d' "$DT/omni_eva.mk"
-  echo "patched: dropped vendor/omni/config/gsm.mk inherit (file not in tree)"
-else
-  echo "ok: vendor/omni/config/gsm.mk exists, keeping the inherit"
-fi
-
-# 3) OrangeFox build variables must be exported from a shell script (never from a
-#    .mk file). vendorsetup.sh is sourced by envsetup.sh on lunch.
-cat >> "$DT/vendorsetup.sh" <<'EOF'
+# 2) OrangeFox build variables belong in a shell script, never in a .mk file.
+if ! grep -q 'FOX_BUILD_DEVICE' "$DT/vendorsetup.sh"; then
+  cat >> "$DT/vendorsetup.sh" <<'EOF'
 
 # --- added by orangefox-huawei-eva CI ---
 export FOX_BUILD_DEVICE=eva
 export ALLOW_MISSING_DEPENDENCIES=true
 EOF
-echo "patched: FOX_BUILD_DEVICE exported from vendorsetup.sh"
+  echo "patched: FOX_BUILD_DEVICE exported from vendorsetup.sh"
+fi
 
-echo "----- BoardConfig.mk (kernel/stab section) -----"
-grep -nE 'PREBUILT_KERNEL|RECOVERY_FSTAB|KERNEL_BASE|PAGESIZE|RECOVERYIMAGE_PARTITION_SIZE|RECOVERY_VARIANT' "$DT/BoardConfig.mk" || true
+if [ "$FOX_BRANCH" = "fox_8.1" ]; then
+  # The 6.0 tree inherits vendor/omni/config/gsm.mk; drop it if the synced
+  # vendor/omni does not ship that file.
+  if [ ! -f "$TREE/vendor/omni/config/gsm.mk" ]; then
+    sed -i '/vendor\/omni\/config\/gsm.mk/d' "$DT/omni_eva.mk"
+    echo "patched: dropped missing vendor/omni/config/gsm.mk inherit"
+  fi
+  echo "----- BoardConfig (key lines) -----"
+  grep -nE 'PREBUILT_KERNEL|RECOVERY_FSTAB|KERNEL_BASE|PAGESIZE|RECOVERYIMAGE_PARTITION_SIZE|RECOVERY_VARIANT' "$DT/BoardConfig.mk" || true
+  exit 0
+fi
 
-echo "----- device tree kernel blob -----"
-ls -all "$DT/recovery/kernel" "$DT/recovery/root/etc/twrp.fstab"
+# ---- fox_12.1 and newer: the 6.0 product makefile is useless (it inherits
+# vendor/omni, which does not exist any more). Generate a TWRP-style product.
+cat > "$DT/twrp_eva.mk" <<'EOF'
+# Product config for TWRP/OrangeFox builds on Android 12.1
+$(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/aosp_base_telephony.mk)
+$(call inherit-product, vendor/twrp/config/common.mk)
+
+PRODUCT_NAME := twrp_eva
+PRODUCT_DEVICE := eva
+PRODUCT_BRAND := HUAWEI
+PRODUCT_MODEL := EVA-L09
+PRODUCT_MANUFACTURER := HUAWEI
+EOF
+
+cat > "$DT/AndroidProducts.mk" <<'EOF'
+PRODUCT_MAKEFILES := \
+    $(LOCAL_DIR)/twrp_eva.mk
+EOF
+
+# add_lunch_combo is obsolete from android-10 on; drop the old vendorsetup line
+sed -i '/add_lunch_combo/d' "$DT/vendorsetup.sh" || true
+echo "patched: generated twrp_eva.mk + AndroidProducts.mk for $FOX_BRANCH"
+
+echo "----- BoardConfig (key lines) -----"
+grep -nE 'PREBUILT_KERNEL|RECOVERY_FSTAB|KERNEL_BASE|PAGESIZE|RECOVERYIMAGE_PARTITION_SIZE|RECOVERY_VARIANT|BOARD_KERNEL_CMDLINE' "$DT/BoardConfig.mk" || true
