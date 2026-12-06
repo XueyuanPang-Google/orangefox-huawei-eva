@@ -74,7 +74,6 @@ jobs:
           ls -all "$OUT" || true
           mkdir -p dist
           cp -v "$OUT"/*.img "$OUT"/*.zip dist/ 2>/dev/null || true
-          cp -v fox/out/verbose.log.gz dist/ 2>/dev/null || true
           cp -v build.log dist/ 2>/dev/null || true
           ls -all dist || true
 
