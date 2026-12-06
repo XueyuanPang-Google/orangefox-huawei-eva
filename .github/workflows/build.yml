@@ -17,7 +17,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install python deps
+        run: python3 -m pip install --quiet pyyaml
+      - name: Preflight checks
+        run: bash scripts/validate.sh
+
   build:
+    needs: validate
     runs-on: ubuntu-22.04
     timeout-minutes: 350
 
