@@ -60,6 +60,17 @@ EOF
 
 # add_lunch_combo is obsolete from android-10 on; drop the old vendorsetup line
 sed -i '/add_lunch_combo/d' "$DT/vendorsetup.sh" || true
+
+# The 2016 tree's system.prop carries build identity props (ro.build.host,
+# ro.build.version.release=6.0, ro.build.flavor=EVA-user, ...). They are appended
+# to the generated system/build.prop and make post_process_props abort with
+# "found duplicate sysprop assignments". Keep everything else, drop ro.build.*
+if [ -f "$DT/system.prop" ]; then
+  cp "$DT/system.prop" "$DT/system.prop.orig"
+  grep -vE '^[[:space:]]*ro\.build\.' "$DT/system.prop.orig" > "$DT/system.prop" || true
+  echo "patched: stripped ro.build.* from system.prop ($(wc -l < "$DT/system.prop.orig") -> $(wc -l < "$DT/system.prop") lines)"
+fi
+
 echo "patched: generated twrp_eva.mk + AndroidProducts.mk for $FOX_BRANCH"
 
 echo "----- BoardConfig (key lines) -----"
